@@ -39,7 +39,7 @@ article button{display:block;margin:4px auto 0;padding:5px 16px;color:#6b4c1f;ba
 </head>
 <body>
 <canvas id="c" aria-label="銀白色聖誕樹"></canvas>
-<nav><button id="replay">重播</button><button id="more">下大雪</button></nav>
+<nav><button id="music">♪ 音樂</button><button id="replay">重播</button><button id="more">下大雪</button></nav>
 <button id="open">Open</button>
 <header><h1>Merry Christmas</h1><p>聖誕快樂 2026</p></header>
 <div id="card" class="show" role="dialog" aria-label="聖誕卡片"><article>
@@ -145,6 +145,29 @@ document.getElementById('more').onclick=e=>{heavy=!heavy;e.target.textContent=he
 const card=document.getElementById('card');
 document.getElementById('open').onclick=()=>card.classList.add('show');
 document.getElementById('close').onclick=()=>card.classList.remove('show');
+// Jingle Bells（1857 年，公有領域），用音樂盒音色合成
+let ac,timer,playing=false;
+const hz={C:523.25,D:587.33,E:659.25,F:698.46,G:783.99};
+const head='E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 ';
+const tune=(head+'E1 D1 D1 E1 D2 G2 '+head+'G1 G1 F1 D1 C4').split(' ');
+function loop(){
+  if(ac.state!=='running'){timer=setTimeout(loop,200);return}
+  let t=ac.currentTime+.1;const beat=.28;
+  for(const n of tune){const len=+n.slice(1)*beat;
+    for(const[m,v]of[[1,.12],[2,.035]]){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=hz[n[0]]*m;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len+.25);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.3)}
+    t+=len}
+  timer=setTimeout(loop,(t-ac.currentTime+.8)*1000);
+}
+function music(on){
+  playing=on;document.getElementById('music').textContent=on?'♪ 靜音':'♪ 音樂';
+  clearTimeout(timer);ac?.close();ac=null;
+  if(on){ac=new(window.AudioContext||window.webkitAudioContext)();ac.resume();loop()}
+}
+document.getElementById('music').onclick=()=>{ac&&ac.state!=='running'?ac.resume():music(!playing)};
+addEventListener('click',e=>{if(playing&&e.target.id!=='music')ac?.resume()});
+music(true);
 addEventListener('resize',()=>{if(c.clientWidth!==W||Math.abs(c.clientHeight-H)>120)build()});
 build();requestAnimationFrame(draw);
 </script>
